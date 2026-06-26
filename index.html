@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Sentimientos IA</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 400px;
+        }
+        h1 { color: #333; margin-bottom: 20px; }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            resize: none;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        textarea:focus { border-color: #4a90e2; outline: none; }
+        button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #357abd; }
+        .result-box {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+        }
+        .positivo { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .negativo { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .neutral { background-color: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Detector de Sentimiento 🤖</h1>
+    <p>Escribe una frase en inglés para analizarla:</p>
+    <textarea id="textoUsuario" placeholder="Ej: I love this project, it is amazing!..."></textarea>
+    <button id="btnAnalizar">Analizar Texto</button>
+    
+    <div id="resultado" class="result-box"></div>
+</div>
+
+<script>
+    document.getElementById('btnAnalizar').addEventListener('click', async () => {
+        const texto = document.getElementById('textoUsuario').value;
+        const resultBox = document.getElementById('resultado');
+
+        if (!texto.trim()) {
+            alert("Por favor, escribe algo antes de analizar.");
+            return;
+        }
+
+        resultBox.style.display = "block";
+        resultBox.className = "result-box neutral";
+        resultBox.innerText = "Analizando...";
+
+        try {
+            // Llamamos a tu contenedor de Docker que está corriendo en el puerto 8000
+            const response = await fetch('http://127.0.0.1:8000/analizar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ texto: texto })
+            });
+
+            const data = await response.json();
+
+            // Quitamos la clase neutral y aplicamos el estilo según la respuesta de la IA
+            resultBox.className = "result-box"; 
+            
+            if (data.sentimiento === 'positivo') {
+                resultBox.classList.add('positivo');
+                resultBox.innerText = `😊 ¡Sentimiento Positivo! (Score: ${data.score})`;
+            } else if (data.sentimiento === 'negativo') {
+                resultBox.classList.add('negativo');
+                resultBox.innerText = `😡 ¡Sentimiento Negativo! (Score: ${data.score})`;
+            } else {
+                resultBox.classList.add('neutral');
+                resultBox.innerText = `😐 Sentimiento Neutral (Score: ${data.score})`;
+            }
+
+        } catch (error) {
+            resultBox.className = "result-box negativo";
+            resultBox.innerText = "Error al conectar con la API de Docker.";
+            console.error(error);
+        }
+    });
+</script>
+
+</body>
+</html>
